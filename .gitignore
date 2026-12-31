@@ -1,0 +1,5 @@
+opt/
+src/
+build/
+roms/
+__pycache__/

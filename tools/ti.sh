@@ -1,0 +1,40 @@
+#!/bin/bash
+# ti.sh run [PROGRAM.rpk]                  the kit's MAME in a window: TI-99/4A + 32K, the program started
+# ti.sh shot [PROGRAM.rpk] [KEYS] [MS]     without a window: MS milliseconds (default 5000) after the program's
+#                                          start, then KEYS (tools/tikeys.py), then build/shot.png + build/shot.txt
+# MAME is the kit's own (opt/mame) and keeps everything in build/mame: no file of an installed MAME or
+# of ~/.mame is read or written.
+set -euo pipefail
+KIT=$(cd "$(dirname "$0")/.." && pwd)
+mode=${1:?run or shot}; prog=${2:-}; keys=${3:-}; ms=${4:-5000}
+H=$KIT/build/mame; mkdir -p "$H/ini"
+[ -x "$KIT/opt/mame/ti99" ] || { echo "no MAME: run tools/setup-linux.sh"; exit 1; }
+[ -s "$KIT/roms/ti99_4a.zip" ] || { echo "no console ROMs: tools/roms.py FOLDER-WITH-YOUR-ROM-FILES"; exit 1; }
+opts=(-inipath "$H/ini" -homepath "$H" -rompath "$KIT/roms" -cfg_directory "$H/cfg" -nvram_directory "$H/nvram"
+      -state_directory "$H/sta" -diff_directory "$H/diff" -comment_directory "$H/comments" -input_directory "$H/inp"
+      -share_directory "$H/share" -pluginspath "$H/plugins" -hashpath "$H/hash" -skip_gameinfo
+      -autoboot_script "$KIT/tools/ti.lua")
+machine=(ti99_4a -ioport peb -ioport:peb:slot2 32kmem)
+if [ -n "$prog" ]; then
+    [ -f "$prog" ] || { echo "no file $prog"; exit 1; }
+    machine+=(-cart "$(realpath "$prog")"); export TI_START=1
+fi
+cd "$H"
+case $mode in
+run)
+    exec "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -snapshot_directory "$H/snap" -window
+    ;;
+shot)
+    out=$KIT/build; rm -f "$out/shot.png" "$out/shot.txt"
+    python3 -I "$KIT/tools/tikeys.py" "wait ${ms}ms; $keys" > "$out/shot-script.txt"
+    # -seconds_to_run: an end in any case, should the script stop
+    limit=$(( ms / 1000 + 60 + ${#keys} ))
+    TI_SCRIPT=$out/shot-script.txt TI_TEXT=$out/shot.txt timeout -k 5 $(( limit + 60 )) \
+        "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -snapshot_directory "$out" -snapname shot \
+        -video none -sound none -nothrottle -seconds_to_run $limit > "$out/shot.log" 2>&1 || true
+    [ -s "$out/shot.png" ] && [ -s "$out/shot.txt" ] || { echo "no screenshot: see build/shot.log"; tail -5 "$out/shot.log"; exit 1; }
+    echo "build/shot.png, build/shot.txt:"
+    sed -e '/^$/d' "$out/shot.txt"
+    ;;
+*)  echo "usage: ti.sh run|shot [PROGRAM.rpk] [KEYS] [MS]"; exit 1 ;;
+esac

@@ -35,8 +35,8 @@ The setup builds everything from source at fixed versions into `opt/`. On a PC w
 and MAME about 40; everything together needs about 7.5 GB, of which `src/` (6 GB) can be deleted afterwards. Missing system packages are
 listed with the `sudo apt install` line to run yourself.
 
-**One repair:** libti99ALL's `memcpy` and `memset` get the last byte wrong when the address is even and the length
-odd. The setup puts the kit's own versions into the library (`crt/str_memcpy.c`, `crt/str_memset.c`). The kit also adds a
+**One repair:** libti99ALL's `memcpy` and `memset` leave out the last byte when the address is even and the length
+odd ([details and test](docs/libti99all-memcpy/README.md)). The setup puts the kit's own versions into the library (`crt/str_memcpy.c`, `crt/str_memset.c`). The kit also adds a
 `stdint.h`.
 
 **MAME is the kit's own.** It lives in `opt/mame` and keeps its settings in `build/mame`. A MAME you have

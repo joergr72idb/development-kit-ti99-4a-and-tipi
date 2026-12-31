@@ -1,6 +1,6 @@
 /* memcpy for libti99ALL, in place of its own (tools/setup-linux.sh puts it into opt/libti99/lib/libti99.a).
- * The library's one (revision 866e3c0) copies a wrong last byte when both addresses are even and the length is
- * odd: after the words it begins at the first byte again. memmove uses memcpy, too. */
+ * The library's one (revision 866e3c0) leaves out the last byte when both addresses are even and the length is
+ * odd (3 or more): after the words it begins at the first byte again. More: docs/libti99all-memcpy/README.md. memmove uses memcpy, too. */
 void *memcpy(void *dest, const void *src, int cnt)
 {
     unsigned char *d = dest;

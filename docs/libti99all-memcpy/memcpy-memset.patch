@@ -1,0 +1,65 @@
+diff --git a/str_memcpy.c b/str_memcpy.c
+index 3d03328..50a17a3 100644
+--- a/str_memcpy.c
++++ b/str_memcpy.c
+@@ -8,6 +8,9 @@ void *memcpy(void *dest, const void *src, int cnt) {
+     return dest;
+   }
+     
++    char *dest_b = (char*)dest;
++    char *src_b = (char*)src;
++
+ #ifdef TI99
+     // speed up aligned copies. We could check if it's possible to align, but not today.
+     if ( ( (((unsigned int)dest)&1) == 0) && ( (((unsigned int)src)&1) == 0) ) {
+@@ -18,13 +21,14 @@ void *memcpy(void *dest, const void *src, int cnt) {
+             *(d++) = *(s++);
+             cnt -= 2;
+         }
++        // an odd last byte is copied below
++        dest_b = (char*)d;
++        src_b = (char*)s;
+     }
+ #endif
+ 
+-    char *d = (char*)dest;
+-    char *s = (char*)src;
+     while (cnt > 0) {
+-        *(d++) = *(s++);
++        *(dest_b++) = *(src_b++);
+         --cnt;
+     }
+     return dest;
+diff --git a/str_memset.c b/str_memset.c
+index 3b5be56..9430cb7 100644
+--- a/str_memset.c
++++ b/str_memset.c
+@@ -2,22 +2,25 @@
+ // You can copy this file and use it at will ;)
+ 
+ void *memset(void *dest, int src, int cnt) {
++  char *dest_b = (char*)dest;
++
+ #ifdef TI99
+     // speed up aligned sets. We could check if it's possible to align, but not today.
+     if ( (((unsigned int)dest)&1) == 0) {
+         // do a 16 bit set instead
+-        src = src | (src<<8);
++        src = (src & 0xff) | (src<<8);
+         unsigned int *d = (unsigned int *)dest;
+         while (cnt > 1) {
+             *(d++) = src;
+             cnt -= 2;
+         }
++        // an odd last byte is set below
++        dest_b = (char*)d;
+     }
+ #endif
+ 
+-  char *d = (char*)dest;
+   while (cnt > 0) {
+-    *(d++) = src;
++    *(dest_b++) = src;
+     --cnt;
+   }
+   return dest;

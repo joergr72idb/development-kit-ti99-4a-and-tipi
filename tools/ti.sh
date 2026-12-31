@@ -3,6 +3,8 @@
 # ti.sh shot [PROGRAM] [KEYS] [MS]         without a window: MS milliseconds (default 5000) after the program's
 #                                          start, then KEYS (tools/tikeys.py), then build/shot.png + build/shot.txt
 # PROGRAM is a cartridge (.rpk) or the first of the EA5 program files (GAME1).
+# TIPI=1 (in the environment): with a TIPI, its service on this PC (tools/tipi.sh, started here when it does not
+# run). TIPI=host or host:port: a TIPI somewhere else, e.g. a real Raspberry Pi in emulation mode.
 # MAME is the kit's own (opt/mame) and keeps everything in build/mame: no file of an installed MAME or
 # of ~/.mame is read or written.
 set -euo pipefail
@@ -22,9 +24,23 @@ if [ -n "$prog" ]; then
     machine+=(-cart "$(realpath "$prog")"); export TI_START=1
 fi
 cd "$H"
+service=
+if [ -n "${TIPI:-}" ] && [ "$TIPI" != 0 ]; then
+    [ -s "$KIT/roms/ti99_tipi.zip" ] || { echo "no TIPI: run tools/setup-tipi.sh"; exit 1; }
+    [ "$TIPI" != 1 ] || TIPI=localhost
+    [[ $TIPI =~ ^[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { echo "TIPI=$TIPI: 1, or the name or address of a TIPI"; exit 1; }
+    machine+=(-ioport:peb:slot4 tipi -conn "rpi.$TIPI"); touch "$H/rpi.$TIPI"      # MAME wants a file of that name
+    listens() { (exec 3<>/dev/tcp/127.0.0.1/9901) 2>/dev/null; }
+    if [ "$TIPI" = localhost ] && ! listens; then
+        "$KIT/tools/tipi.sh" > "$KIT/build/tipi.log" 2>&1 & service=$!
+        trap 'kill "$service" 2>/dev/null; wait "$service" 2>/dev/null || true' EXIT
+        for ((i = 0; i < 100; i++)); do listens && break; sleep 0.1; done
+        listens || { echo "TIPI's service does not start: see build/tipi.log"; tail -3 "$KIT/build/tipi.log"; exit 1; }
+    fi
+fi
 case $mode in
 run)
-    exec "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -snapshot_directory "$H/snap" -window
+    "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -snapshot_directory "$H/snap" -window
     ;;
 shot)
     out=$KIT/build; rm -f "$out/shot.png" "$out/shot.txt"

@@ -71,6 +71,12 @@ if [ ! -s "$OPT/libti99/lib/libti99.a" ]; then
     cp "$SRC/libTi99All/buildti/crt0_ea5.o" "$SRC/libTi99All/buildti/libti99.a" "$OPT/libti99/lib/"
 fi
 
+# the kit's memcpy and memset instead of the library's, which have a bug: see crt/str_memcpy.c
+for f in str_memcpy str_memset; do
+    "$OPT/tms9900/bin/tms9900-gcc" -Os -std=c99 -fno-builtin -fno-strict-aliasing -c "$KIT/crt/$f.c" -o "$KIT/build/$f.o"
+    "$OPT/tms9900/bin/tms9900-ar" r "$OPT/libti99/lib/libti99.a" "$KIT/build/$f.o"
+done
+
 if [ ! -x "$OPT/mame/ti99" ]; then
     fetch "https://github.com/mamedev/mame/archive/refs/tags/$MAME.tar.gz" "$MAME.tar.gz" "$MAME_SHA"
     [ -d "$SRC/mame-$MAME" ] || tar xzf "$DL/$MAME.tar.gz" -C "$SRC"

@@ -7,6 +7,7 @@
 #   make run  [PROGRAM=/path/program.rpk]    MAME in a window, the program started; also EA5: PROGRAM=/path/GAME1
 #   make shot [PROGRAM=...] [SHOT_MS=5000] [KEYS='type ABC; key ENTER; wait 500ms; joy up']
 #                                            no window: the screen -> build/shot.png + build/shot.txt
+#   make run TIPI=1, make shot TIPI=1        with a TIPI: tools/setup-tipi.sh once before (network, disk TIPI.)
 #   make versions                            what is built here, for bug reports
 #   tools/ticc.sh OUT.rpk "MENU NAME" a.c b.c   your own program, a cartridge
 #   tools/ticc.sh GAME1 "NAME" a.c b.c         the same as EA5 program files GAME1, GAME2, ...
@@ -34,6 +35,7 @@ run: $(SAMPLE)
 
 # KEYS goes through the environment, so that it may contain quotes
 shot: export KEYS := $(KEYS)
+export TIPI
 shot: $(SAMPLE)
 	@tools/ti.sh shot '$(PROGRAM)' "$$KEYS" $(SHOT_MS)
 
@@ -45,10 +47,12 @@ check:
 	need opt/libti99/lib/libti99.a 'libti99ALL'; \
 	need opt/mame/ti99 'MAME (TI-99 machines only)'; \
 	python3 -I tools/roms.py || ok=0; \
+	if [ -s roms/ti99_tipi.zip ] && [ -x opt/tipi/tipi/services/ENV/bin/python ]; then echo 'ok        TIPI'; \
+	else echo 'optional  TIPI - tools/setup-tipi.sh'; fi; \
 	if [ $$ok = 1 ]; then echo "the kit is ready"; else echo "the kit is NOT ready: see MISSING above"; exit 1; fi
 
 versions:
 	@tools/versions.sh 'gcc=opt/tms9900/bin/tms9900-gcc -dumpfullversion' 'mame=opt/mame/ti99 -version'
 
 clean:
-	rm -rf build/samples build/shot.png build/shot.txt build/shot.log build/shot-script.txt build/ea5.rpk build/ea5.bin
+	rm -rf build/samples build/shot.png build/shot.txt build/shot.log build/shot-script.txt build/ea5.rpk build/ea5.bin build/tipi.log

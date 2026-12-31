@@ -24,7 +24,7 @@ fi
 objs=()
 for s in "${src[@]}"; do
     o=$work/$(basename "${s%.c}").o
-    "$B/tms9900-gcc" -Os -std=c99 -Wall -DTI99 -fno-builtin -fno-function-cse -I"$L/include" "${flags[@]}" -c "$s" -o "$o"
+    "$B/tms9900-gcc" -Os -std=c99 -Wall -DTI99 -fno-builtin -fno-function-cse -I"$KIT/include" -I"$L/include" "${flags[@]}" -c "$s" -o "$o"
     objs+=("$o")
 done
 "$B/tms9900-ld" --section-start .text=$at --section-start .data=2080 "${head[@]}" "$L/lib/crt0_ea5.o" "${objs[@]}" \

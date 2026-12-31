@@ -2,4 +2,5 @@ opt/
 src/
 build/
 roms/
+/tipi/
 __pycache__/

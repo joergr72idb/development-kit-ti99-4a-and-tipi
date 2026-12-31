@@ -1,4 +1,4 @@
-# Development kit for the TI-99/4A
+# Development kit for the TI-99/4A and TIPI
 
 > **Made with AI:** most of this project was built together with Claude, Anthropic's AI assistant:
 > much of the code, the documentation and the texts. The idea, the testing and the decisions about
@@ -13,8 +13,8 @@ them on, on Linux.
 **First version, 2026-12-31. What it can't do yet:**
 
 - It has only been tried in the emulator, never on a real TI-99/4A.
-- No network yet.
-- A program is one cartridge of 8 KB, and its data goes into the 32K card. No bigger cartridges, no disk or tape.
+- No network yet: the [TIPI](https://github.com/jedimatt42/tipi) (a Raspberry Pi on the TI) is planned.
+- A program is a cartridge of 8 KB or an EA5 program of 24 KB; its variables go into the 32K card, up to 7 KB.
 - Linux only.
 
 | Part | What it is |
@@ -45,9 +45,10 @@ single chips, one 8 KB console ROM and one 24 KB GROM file. Your files are only 
 ## Use
 
 ```sh
-make                                      # the sample -> build/samples/hello.rpk
+make                                      # the sample -> build/samples/hello.rpk and HELLO1
 make run                                  # MAME in a window, the program starts by itself
 make run PROGRAM=/path/to/program.rpk     # another program
+make run PROGRAM=/path/to/GAME1           # EA5 program files: the first one
 make shot                                 # no window: the screen -> build/shot.png and build/shot.txt
 make shot SHOT_MS=2000 KEYS='type Hello; key ENTER; wait 500ms; key UP'
 make versions                             # what is built here, for bug reports
@@ -66,14 +67,28 @@ tools/ticc.sh game.rpk "MY GAME" main.c more.c
 This makes `game.rpk` for MAME, `game.bin` (the plain 8 KB cartridge image) and `game.map`. "MY GAME" is the name in the
 console's menu. It stops with a message when the program is too big.
 
+**Bigger programs: EA5 files.** Give a name without `.rpk`:
+
+```sh
+tools/ticc.sh GAME1 "MY GAME" main.c more.c
+```
+
+This makes program files as a TI loads them from a disk or a TIPI ("EA5", option 5 of the Editor/Assembler cartridge):
+`GAME1`, and `GAME2`, `GAME3` when it needs them, together up to 24 KB. Copy all of them. A name is 1 to 10 of
+`A`-`Z` and `0`-`9`, and its last character counts up. The files have a TIFILES header.
+
+For the emulator, `tools/ea5.py` puts such files into a cartridge that copies them into the 32K card and starts them;
+`make run` and `make shot` do that by themselves, also with EA5 programs from other people. So the files are checked, but
+loading them with a real Editor/Assembler cartridge or a TIPI has not been tried yet.
+
 ## Memory
 
 | Address | What |
 |---|---|
 | `>2000`-`>3FFF` | 32K card, low part: the program's variables from `>2080` (up to 7040 bytes), the stack down from `>4000` |
-| `>6000`-`>7FFF` | the cartridge: the program |
+| `>6000`-`>7FFF` | the cartridge: the program (`.rpk`) |
 | `>8300`-`>83FF` | the console's only normal RAM, 256 bytes: registers, used by the library and the console |
-| `>A000`-`>FFFF` | 32K card, high part, 24 KB: free |
+| `>A000`-`>FFFF` | 32K card, high part, 24 KB: the program (EA5), free with a `.rpk` |
 
 The 16 KB of screen memory belong to the video chip and are reached through its ports only.
 

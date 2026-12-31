@@ -1,7 +1,8 @@
 #!/bin/bash
-# ti.sh run [PROGRAM.rpk]                  the kit's MAME in a window: TI-99/4A + 32K, the program started
-# ti.sh shot [PROGRAM.rpk] [KEYS] [MS]     without a window: MS milliseconds (default 5000) after the program's
+# ti.sh run [PROGRAM]                      the kit's MAME in a window: TI-99/4A + 32K, the program started
+# ti.sh shot [PROGRAM] [KEYS] [MS]         without a window: MS milliseconds (default 5000) after the program's
 #                                          start, then KEYS (tools/tikeys.py), then build/shot.png + build/shot.txt
+# PROGRAM is a cartridge (.rpk) or the first of the EA5 program files (GAME1).
 # MAME is the kit's own (opt/mame) and keeps everything in build/mame: no file of an installed MAME or
 # of ~/.mame is read or written.
 set -euo pipefail
@@ -17,6 +18,7 @@ opts=(-inipath "$H/ini" -homepath "$H" -rompath "$KIT/roms" -cfg_directory "$H/c
 machine=(ti99_4a -ioport peb -ioport:peb:slot2 32kmem)
 if [ -n "$prog" ]; then
     [ -f "$prog" ] || { echo "no file $prog"; exit 1; }
+    case $prog in *.rpk) ;; *) python3 -I "$KIT/tools/ea5.py" cart "$prog" "$KIT/build/ea5.rpk"; prog=$KIT/build/ea5.rpk ;; esac
     machine+=(-cart "$(realpath "$prog")"); export TI_START=1
 fi
 cd "$H"
@@ -36,5 +38,5 @@ shot)
     echo "build/shot.png, build/shot.txt:"
     sed -e '/^$/d' "$out/shot.txt"
     ;;
-*)  echo "usage: ti.sh run|shot [PROGRAM.rpk] [KEYS] [MS]"; exit 1 ;;
+*)  echo "usage: ti.sh run|shot [PROGRAM] [KEYS] [MS]"; exit 1 ;;
 esac

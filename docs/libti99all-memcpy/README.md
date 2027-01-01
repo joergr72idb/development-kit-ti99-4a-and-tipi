@@ -8,7 +8,7 @@ why, how the kit repairs it and how to test it.
 | Affected | `memcpy`, `memset`, and `memmove` because it calls `memcpy` |
 | Version | revision `866e3c0` (18 December 2026), the newest one on 31 December 2026 |
 | In this kit | repaired: the setup puts the kit's own versions into the library |
-| Reported to the author | not yet |
+| Reported to the author | 1 January 2027: [issue 4](https://github.com/tursilion/libTi99All/issues/4) |
 | Tested | in MAME, not on a real console |
 
 ## What goes wrong
@@ -54,7 +54,7 @@ into `opt/libti99/lib/libti99.a` in place of the originals. The author's source 
 library has the repair, the two files and the loop in the setup script can go.
 
 [memcpy-memset.patch](memcpy-memset.patch) is the smallest change to the author's own files. The kit does not use it;
-it is meant for the report.
+it is part of the report.
 
 ## Test
 

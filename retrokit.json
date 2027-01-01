@@ -50,6 +50,14 @@
   "template": { "core": "template/core", "machine": "template/platforms/ti99-4a", "creates": "platforms/ti99-4a",
                "program": "make -s program",
                "note": "make new writes DIR/core/ (only missing files: the program, shared by all kits) and DIR/platforms/ti99-4a/ (machine layer + Makefile: make, run, shot, program); in DIR/platforms/ti99-4a, make -s program prints the path of the first program file" },
+  "memory": {
+    "read": "ld-map",
+    "areas": [
+      { "name": "cartridge", "at": "0x6000", "sections": [".text", ".data"], "size": 8192, "note": "a cartridge (.rpk): code, constants and the data's first values; an EA5 program has 24 KB" },
+      { "name": "program", "at": "0xA000", "sections": [".text", ".data"], "size": 24576, "note": "an EA5 program lies in the high part of the 32K card" },
+      { "name": "data", "sections": [".data", ".bss"], "size": 7040, "note": "from >2080 in the low part of the 32K card, where the stack comes down from >4000: 1 KB is kept for it" }
+    ]
+  },
   "disk": { "format": "dsk", "extension": ".dsk", "boots": false,
            "note": "the EA5 program files on a 90 KB disk image (plain sectors); Editor/Assembler option 5, DSK1.NAME1. With a TIPI the files themselves are enough: copy them to its disk, then CALL TIPI(\"TIPI.NAME1\") in TI BASIC" },
   "shot": {

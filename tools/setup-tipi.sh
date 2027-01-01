@@ -7,7 +7,7 @@
 #   opt/tipi/xdt99   github.com/endlos99/xdt99 (GPL-3): the assembler for the ROM; TIPI uses it for BASIC files
 #   tipi/            what is /home/tipi on the Raspberry Pi: tipi/tipi_disk is the TI's disk TIPI.
 set -euo pipefail
-TIPI_REV=b813d19
+TIPI_REV=b813d19e78371f015d1c3a97e5eac1c8fc65e2f7
 XDT99_REV=a77bd3183ff64baacc490dc9cd80b6c7552037ec
 SHA1_REV=d65181228274bca116b64bc740d371214abfe124
 
@@ -35,7 +35,7 @@ checkout https://github.com/clibs/sha1.git "$T/tipi/services/libtipi_web/sha1" "
 
 echo "build TIPI's service: build/logs/tipi.log"
 (cd "$T/tipi/services" && rm -rf ENV && python3 -m venv ENV && . ENV/bin/activate &&
-    pip install setuptools==84.2.1 wheel==0.48.0 && pip install ./libtipi_web &&
+    pip install setuptools==84.2.1 wheel==0.48.0 packaging==26.4 && pip install --no-build-isolation ./libtipi_web &&
     pip install crccheck==0.6 netifaces==0.10.6 pycurl==7.49.1 Unidecode==1.4.0 jmespath==1.1.0 PyYAML==6.0.5
 ) > "$LOG" 2>&1 || { echo "failed: see build/logs/tipi.log"; exit 1; }
 

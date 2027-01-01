@@ -58,6 +58,12 @@ make shot SHOT_MS=2000 KEYS='type Hello; key ENTER; wait 500ms; key UP'
 make versions                             # what is built here, for bug reports
 ```
 
+The setups build pinned versions only: sources by commit or checksum, TIPI's Python packages by number. `make versions` lists
+what the kit has built on this computer, with the kit's own commit.
+
+Tags (`v1.0`, ...) mark tested sets: the kit with exactly the versions its setups pin. `git checkout v1.0` gives the kit as it
+was tested, and the tag's message lists the versions (`git show v1.0`). `main` may be newer and not tested yet.
+
 `SHOT_MS` is the time after the program's start, then `KEYS` are pressed, separated by `;`: `wait Nms`, `type TEXT` (`\n` is
 ENTER, `\;` a semicolon), `key NAME` (RETURN ENTER SPACE UP DOWN LEFT RIGHT ESC DEL or one character) and
 `joy DIR` (up down left right fire). The arrow keys are FCTN + E X S D, ESC is FCTN + 9.

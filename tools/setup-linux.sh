@@ -48,6 +48,9 @@ checkout() {   # URL FOLDER REV
     [ -d "$SRC/$2/.git" ] || git clone -q "$1" "$SRC/$2"
     git -C "$SRC/$2" checkout -q "$3"
 }
+built() {   # FOLDER OF opt/, then "name: version" lines: for make versions, also when src/ is gone
+    local d=$OPT/$1; shift; printf '%s\n' "$@" > "$d/VERSION"
+}
 
 if [ ! -x "$OPT/tms9900/bin/elf2cart" ]; then
     checkout https://github.com/mburkley/tms9900-gcc.git tms9900-gcc "$GCC_REV"
@@ -58,6 +61,7 @@ if [ ! -x "$OPT/tms9900/bin/elf2cart" ]; then
     (cd "$SRC/tms9900-gcc" && sh ./install.sh "$OPT/tms9900" 2) > "$LOGS/gcc.log" 2>&1 ||
         { echo "failed: see build/logs/gcc.log"; exit 1; }
     [ -x "$OPT/tms9900/bin/elf2cart" ] || { echo "failed: see build/logs/gcc.log"; exit 1; }
+    built tms9900 "tms9900-gcc: ${GCC_REV:0:7}" "binutils: 2.44"
 fi
 
 if [ ! -s "$OPT/libti99/lib/libti99.a" ]; then
@@ -69,6 +73,7 @@ if [ ! -s "$OPT/libti99/lib/libti99.a" ]; then
     mkdir -p "$OPT/libti99/include" "$OPT/libti99/lib"
     cp "$SRC"/libTi99All/*.h "$OPT/libti99/include/"
     cp "$SRC/libTi99All/buildti/crt0_ea5.o" "$SRC/libTi99All/buildti/libti99.a" "$OPT/libti99/lib/"
+    built libti99 "libTi99All: ${LIBTI99_REV:0:7}"
 fi
 
 # the kit's memcpy and memset instead of the library's, which have a bug: see crt/str_memcpy.c; and what it lacks

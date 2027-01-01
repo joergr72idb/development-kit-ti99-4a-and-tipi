@@ -26,6 +26,19 @@ local function press(names)
   wait(0.12)
 end
 
+-- a character above 127 with the picture of an ordinary one is that one (make new's platform.c shows coloured text
+-- like that), any other a picture: '#'
+local function lookalike(vram, patterns, c)
+  local function picture(n)
+    local t = {}
+    for i = 0, 7 do t[#t + 1] = vram:read_u8((patterns + n * 8 + i) & 0x3fff) end
+    return table.concat(t, ",")
+  end
+  local p = picture(c)
+  for n = 32, 126 do if picture(n) == p then return string.char(n) end end
+  return "#"
+end
+
 local function screen()
   local vdp = m.devices[":vdp"]
   local vram = vdp.spaces["vram"]
@@ -40,7 +53,8 @@ local function screen()
     local line = {}
     for x = 0, cols - 1 do
       local c = vram:read_u8(base + y * cols + x) - shift
-      line[#line + 1] = (c >= 32 and c < 127) and string.char(c) or "."
+      line[#line + 1] = (c >= 32 and c < 127) and string.char(c) or
+                        (c > 127 and shift == 0) and lookalike(vram, (reg(4) & 7) * 0x800, c) or "."
     end
     out[#out + 1] = (table.concat(line):gsub("%s+$", ""))
   end
@@ -49,7 +63,11 @@ end
 
 local function main()
   if os.getenv("TI_START") == "1" then
-    wait(3); press("Space"); wait(1.5); press("2"); wait(1.5)     -- the menu needs about a second to start it
+    wait(3); press("Space"); wait(1.5)
+    for _ = 1, 5 do                              -- until the menu has taken the key
+      press("2"); wait(1.5)                      -- it needs about a second to start the program
+      if not screen():find("FOR TI BASIC", 1, true) then break end
+    end
   end
   if not keyfile then return end
   for l in io.lines(keyfile) do

@@ -9,6 +9,10 @@
 #                                            no window: the screen -> build/shot.png + build/shot.txt
 #   make run TIPI=1, make shot TIPI=1        with a TIPI: tools/setup-tipi.sh once before (network, disk TIPI.)
 #   make versions                            what is built here, for bug reports
+#   make disk PROGRAM=/path/GAME1            the program files on a disk image (IMAGE=path, default GAME1.dsk)
+#   make new DIR=../my-game   a new C project from template/: my-game/core/ (the program, shared by the kits) +
+#                            my-game/platforms/ti99-4a/ (this machine's layer + Makefile); NAME=name for the program
+#                            (default: the folder's name). Another kit's make new adds its machine.
 #   tools/ticc.sh OUT.rpk "MENU NAME" a.c b.c   your own program, a cartridge
 #   tools/ticc.sh GAME1 "NAME" a.c b.c         the same as EA5 program files GAME1, GAME2, ...
 PROGRAM ?= $(CURDIR)/build/samples/hello.rpk
@@ -19,7 +23,7 @@ $(error SHOT_MS=$(SHOT_MS): a number of milliseconds, e.g. SHOT_MS=5000)
 endif
 SAMPLE  := $(filter $(CURDIR)/build/samples/%,$(abspath $(PROGRAM)))
 
-.PHONY: all run shot check versions clean
+.PHONY: all run shot check versions clean new disk
 all: $(CURDIR)/build/samples/hello.rpk $(CURDIR)/build/samples/HELLO1
 
 $(CURDIR)/build/samples/%.rpk: samples/%.c crt/header.asm tools/ticc.sh
@@ -53,6 +57,37 @@ check:
 
 versions:
 	@tools/versions.sh 'gcc=opt/tms9900/bin/tms9900-gcc -dumpfullversion' 'mame=opt/mame/ti99 -version'
+
+# make disk: the program files on a disk image of their own, 90 KB, for a TIPI, a Gotek or another emulator.
+# It does not start by itself: option 5 of the Editor/Assembler cartridge, DSK1.GAME1
+IMAGE   ?= $(PROGRAM).dsk
+disk:
+	@[ -f '$(PROGRAM)' ] || { echo "make disk: PROGRAM=file is missing or does not exist"; exit 2; }
+	@[ '$(suffix $(PROGRAM))' != .rpk ] || { echo "make disk: a cartridge does not go on a disk, give EA5 program files (GAME1)"; exit 2; }
+	@mkdir -p '$(dir $(IMAGE))'
+	@if [ '$(suffix $(PROGRAM))' = .dsk ]; then [ '$(abspath $(PROGRAM))' = '$(abspath $(IMAGE))' ] || cp '$(PROGRAM)' '$(IMAGE)'; else \
+	  python3 -I tools/ea5.py disk '$(PROGRAM)' '$(IMAGE)' >/dev/null; fi
+	@echo "disk image: $(IMAGE)"
+
+# make new: core/ only where a file is missing (a second kit keeps the project's own program);
+# DIR and NAME only from the command line (WSL sets NAME in the environment: the computer's name)
+NEW_MACHINE := ti99-4a
+NEW_NAME     = $(shell printf %s '$(if $(filter command line,$(origin NAME)),$(NAME),$(notdir $(abspath $(DIR))))' | tr A-Z a-z | tr -cd a-z0-9)
+new:
+	@[ '$(origin DIR)' = 'command line' ] || { echo 'usage: make new DIR=../my-game [NAME=mygame]'; exit 2; }
+	@[ ! -e '$(DIR)/platforms/$(NEW_MACHINE)' ] || { echo '$(DIR)/platforms/$(NEW_MACHINE) exists already'; exit 1; }
+	@n='$(NEW_NAME)'; n=$${n:-hello}; t='$(DIR)/platforms/$(NEW_MACHINE)'; \
+	mkdir -p '$(DIR)/core' "$$t" || exit 1; \
+	sh template/update-core.sh '$(DIR)/core' || exit 1; \
+	for f in template/core/*; do \
+	    if cmp -s "$$f" '$(DIR)/core/'$${f##*/}; then :; \
+	    elif [ -e '$(DIR)/core/'$${f##*/} ]; then echo "$(DIR)/core/$${f##*/} is there already: kept"; \
+	    else cp "$$f" '$(DIR)/core/' || exit 1; fi; done; \
+	for f in template/platforms/$(NEW_MACHINE)/* template/platforms/$(NEW_MACHINE)/.gitignore; do \
+	    sed "s/@NAME@/$$n/g" "$$f" > "$$t/$${f##*/}" || exit 1; done; \
+	echo "$$t: $$n for the $(NEW_MACHINE) - next: cd $$t && make run"; \
+	case '$(abspath $(DIR))' in '$(abspath ..)'/*) ;; *) \
+	    echo "(the project is not next to this kit: build there with make DEV=$(CURDIR))";; esac
 
 clean:
 	rm -rf build/samples build/shot.png build/shot.txt build/shot.log build/shot-script.txt build/ea5.rpk build/ea5.bin build/tipi.log

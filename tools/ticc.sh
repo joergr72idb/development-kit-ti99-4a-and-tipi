@@ -21,10 +21,25 @@ if [ $at = 6000 ]; then
     "$B/tms9900-as" "$work/header.asm" -o "$work/header.o"
     head=("$work/header.o")
 fi
+# This GCC cannot divide signed bytes ("internal compiler error ... gen_divmodqi4"), and -Os makes such divisions out
+# of ordinary ones with small numbers ('0' + i % 10). Without two optimisations it does not: tried only then.
+# The lines "tms9900_ok_for_sibcall" are a leftover of its makers, not a message about the program.
+compile() {
+    local err=$work/gcc.log ok=0
+    local gcc=("$B/tms9900-gcc" -Os -std=c99 -Wall -DTI99 -fno-builtin -fno-function-cse -I"$KIT/include" -I"$L/include"
+               "${flags[@]}" -c "$1" -o "$2")
+    "${gcc[@]}" > "$err" 2>&1 || ok=1
+    if [ $ok = 1 ] && grep -q gen_divmodqi4 "$err"; then
+        ok=0; "${gcc[@]}" -fno-tree-vrp -fno-tree-dominator-opts > "$err" 2>&1 || ok=1
+        ! grep -q gen_divmodqi4 "$err" || echo "ticc: $1: this GCC cannot divide signed chars, use int" >&2
+    fi
+    grep -v '^tms9900_ok_for_sibcall' "$err" >&2 || true
+    return $ok
+}
 objs=()
 for s in "${src[@]}"; do
     o=$work/$(basename "${s%.c}").o
-    "$B/tms9900-gcc" -Os -std=c99 -Wall -DTI99 -fno-builtin -fno-function-cse -I"$KIT/include" -I"$L/include" "${flags[@]}" -c "$s" -o "$o"
+    compile "$s" "$o"
     objs+=("$o")
 done
 "$B/tms9900-ld" --section-start .text=$at --section-start .data=2080 "${head[@]}" "$L/lib/crt0_ea5.o" "${objs[@]}" \

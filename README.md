@@ -36,8 +36,8 @@ and MAME about 40; everything together needs about 7.5 GB, of which `src/` (6 GB
 listed with the `sudo apt install` line to run yourself.
 
 **One repair:** libti99ALL's `memcpy` and `memset` leave out the last byte when the address is even and the length
-odd ([details and test](docs/libti99all-memcpy/README.md)). The setup puts the kit's own versions into the library (`crt/str_memcpy.c`, `crt/str_memset.c`). The kit also adds a
-`stdint.h`.
+odd ([details and test](docs/libti99all-memcpy/README.md)). The setup puts the kit's own versions into the library (`crt/str_memcpy.c`, `crt/str_memset.c`). The kit also adds
+what the library lacks: `strcat`, `strchr`, `strncmp`, a `stdint.h` and a small `stdlib.h`.
 
 **MAME is the kit's own.** It lives in `opt/mame` and keeps its settings in `build/mame`. A MAME you have
 installed, and your `~/.mame`, are neither used nor changed.
@@ -85,6 +85,38 @@ For the emulator, `tools/ea5.py` puts such files into a cartridge that copies th
 `make run` and `make shot` do that by themselves, also with EA5 programs from other people. They also load from the disk of an
 emulated TIPI with TIPI's own loader (below); an Editor/Assembler cartridge has not been tried.
 
+**A disk image:** `make disk PROGRAM=/path/to/GAME1` puts the program files on a 90 KB disk image, `GAME1.dsk`, for a
+Gotek, a TIPI or another emulator. Checked with xdt99's disk manager, not yet tried on a TI.
+
+**When GCC stops with "internal compiler error ... gen_divmodqi4":** this GCC cannot divide signed bytes, and its
+optimiser makes such divisions out of harmless ones like `'0' + i % 10`. `tools/ticc.sh` then compiles that file again
+without the two optimisations that do it. Only a `signed char` that is divided in the source still fails: use `int` there.
+
+## A new project
+
+```sh
+make new DIR=../my-game                   # my-game/core/ and my-game/platforms/ti99-4a/
+cd ../my-game/platforms/ti99-4a
+make run
+```
+
+`core/` is C that runs on all machines of the sister kits; `platforms/ti99-4a/` holds this machine's layer: text, colours,
+own characters, sound, clock, keys and joystick (the calls are explained in `core/retro_platform.h`). Another kit's
+`make new` adds its machine beside it. The [Retro Workbench](https://github.com/joergr72idb/retro-workbench) does the same
+with "New project" and builds, runs and compares all machines; it reads this kit's `retrokit.json`.
+
+On the TI the layer uses the 32 columns of TI BASIC's screen:
+
+- White text is always there. Coloured and own characters share 128 places, eight of one colour each; when a screen needs more
+  different ones, the rest appears white.
+- `rp_clock` counts 60 a second on a PAL console, too. Notes below the sound chip's lowest (110 Hz) come from its noise
+  generator: right in pitch, thinner in sound.
+- The joystick needs ALPHA LOCK up on a real TI. ESC is FCTN + 9, delete FCTN + 1, and FCTN + = leaves the program.
+- The network (`rp_net.h`) needs [fujinet-network-ti99-4a](https://github.com/joergr72idb/fujinet-network-ti99-4a) next to
+  the project or the kit, and `tools/setup-tipi.sh` once. `make run` and `make shot` then use the TIPI. **On a real TIPI copy
+  the library's `plugin/26.py` to its disk as `PLUGINS/26.py`**: without it the TI doesn't notice that a web server has
+  finished, and `rp_net_get` reports no answer.
+
 ## TIPI: network and disk
 
 ```sh
@@ -100,7 +132,9 @@ another computer.
 - `tipi/tipi_disk/` is the TI's disk `TIPI.` Copy EA5 files there and start them in TI BASIC, as on a real TI with a
   TIPI: `CALL TIPI("TIPI.GAME1")` (`make run TIPI=1 PROGRAM=` starts without a program).
 - `tipi/tipi_disk/NET/TELNET` is TIPI's telnet program: `make run TIPI=1 PROGRAM=tipi/tipi_disk/NET/TELNET`
-- MAME says that the TIPI ROM has a wrong checksum: it is newer than the one MAME knows, and works.
+- MAME says in the terminal that the TIPI ROM has a wrong checksum: it is newer than the one MAME knows, and works. In a
+  window MAME would wait for a key there; `make run` turns on MAME's debugger without a window (`-debugger none`), which
+  leaves that out.
 
 ## Memory
 

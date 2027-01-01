@@ -4,6 +4,8 @@
   ea5.py make PROGRAM.elf GAME1     a linked program (tools/ticc.sh) -> GAME1, GAME2, ... with TIFILES headers
   ea5.py cart GAME1 OUT.rpk         such files, from anyone -> a cartridge that loads and starts them
                                     (OUT.rpk for MAME, OUT.bin = the plain image, banks of 8 KB)
+  ea5.py disk GAME1 OUT.dsk         such files on a disk image (90 KB, single sided, single density, the plain
+                                    sectors), for a TIPI, a HxC or Gotek, other emulators
 
 A file holds 6 bytes (>FFFF = another file follows, else 0; length; address) and up to 8186 bytes. The next
 file has the same name with the last character one higher. The program starts at the first file's address.
@@ -113,6 +115,42 @@ def read(first):
             fail("more than 16 files")
 
 
+def disk(first, out):
+    """Sector 0: name, size, which sectors are in use; 1: where the files' descriptions are, by name; then these, and
+    from sector 34 on the files, each in one piece (reference: the TI disk controller's format, as xdm99 reads it)"""
+    parts = len(read(first))
+    files = []
+    for path, _ in zip(names(first), range(parts)):
+        name, d = os.path.basename(path).upper(), open(path, "rb").read()
+        if not re.fullmatch(r"[A-Z0-9]{1,10}", name):
+            fail(path + ": a name on a TI disk has 1 to 10 letters and digits")
+        if d[:8] == b"\x07TIFILES":                 # its header knows the length: sectors, bytes in the last one
+            count, last = struct.unpack(">H", d[8:10])[0], d[12]
+            d = d[128:128 + count * 256 - (256 - last if last else 0)]
+        files.append((name, d))
+    image, at = bytearray(360 * 256), 34
+    used = {0, 1}
+    for n, (name, d) in enumerate(sorted(files)):
+        count = (len(d) + 255) // 256
+        if at + count > 360:
+            fail("too big for a disk of 90 KB")
+        struct.pack_into(">H", image, 256 + 2 * n, 2 + n)
+        struct.pack_into(">10sHBBHBB", image, (2 + n) * 256, name.ljust(10).encode(), 0, 1, 0, count, len(d) % 256, 0)
+        image[(2 + n) * 256 + 28:(2 + n) * 256 + 31] = bytes(
+            (at & 255, at >> 8 | (count - 1 & 15) << 4, count - 1 >> 4))
+        image[at * 256:at * 256 + len(d)] = d
+        used |= {2 + n} | set(range(at, at + count))
+        at += count
+    title = sorted(files)[0][0]
+    struct.pack_into(">10sHB3sBBBB", image, 0, title.ljust(10).encode(), 360, 9, b"DSK", 32, 40, 1, 1)
+    image[56:256] = b"\xff" * 200                    # 1 = in use, also for sectors that do not exist
+    for i in range(360):
+        if i not in used:
+            image[56 + i // 8] &= ~(1 << i % 8) & 255
+    open(out, "wb").write(image)
+    print(f"{os.path.basename(out)}: {' '.join(f[0] for f in files)}")
+
+
 def cart(first, out):
     parts = read(first)
     title = re.sub(r"[^A-Z0-9 .-]", "", os.path.basename(first).upper())[:20] or "PROGRAM"
@@ -157,6 +195,6 @@ def cart(first, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or sys.argv[1] not in ("make", "cart"):
+    if len(sys.argv) != 4 or sys.argv[1] not in ("make", "cart", "disk"):
         sys.exit(__doc__)
-    {"make": make, "cart": cart}[sys.argv[1]](*sys.argv[2:])
+    {"make": make, "cart": cart, "disk": disk}[sys.argv[1]](*sys.argv[2:])

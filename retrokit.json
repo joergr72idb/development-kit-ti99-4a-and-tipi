@@ -1,0 +1,68 @@
+{
+  "retrokit": "0.1",
+  "kit": "development-kit-ti99-4a-and-tipi",
+  "machine": "ti99-4a",
+  "name": "TI-99/4A with 32K",
+  "cpu": "TMS9900",
+  "screen": { "columns": 32, "rows": 24 },
+  "languages": [
+    { "id": "c", "tool": "GCC 14.2 for the TMS9900 with libti99ALL (tools/ticc.sh)" }
+  ],
+  "network": {
+    "hardware": "tipi",
+    "emulated_by": "MAME's TIPI card with TIPI's own service on this PC (tools/setup-tipi.sh, TIPI=1)",
+    "library": { "source": "fujinet-network-ti99-4a, a repository of its own", "plugin": "its plugin/26.py on the TIPI's disk, so that the TI notices a closed connection" }
+  },
+  "emulator": "MAME 0.289 (the kit's own build, TI-99 machines only)",
+  "vendor": "Texas Instruments",
+  "credits": [
+    {"name": "tms9900-gcc", "by": "Mark Burkley, insomnia and others", "role": "GCC and binutils for the TMS9900", "url": "https://github.com/mburkley/tms9900-gcc"},
+    {"name": "libti99ALL", "by": "Tursi (Mike Brent)", "role": "the C library", "url": "https://github.com/tursilion/libTi99All"},
+    {"name": "TIPI", "by": "Matthew Splett (jedimatt42) and others", "role": "network and disk through a Raspberry Pi; its service runs on the PC here", "url": "https://github.com/jedimatt42/tipi"},
+    {"name": "xdt99", "by": "Ralph Benzinger (endlos99)", "role": "the assembler for the TIPI card's ROM", "url": "https://github.com/endlos99/xdt99"},
+    {"name": "MAME", "by": "the MAME developers", "role": "the emulator", "url": "https://www.mamedev.org/"}
+  ],
+  "roms": [
+    { "file": "roms/ti99_4a.zip", "what": "the console's ROM and GROMs, made from your own files by tools/roms.py FOLDER", "required": true }
+  ],
+  "setup": {
+    "linux": "tools/setup-linux.sh",
+    "macos": null,
+    "parts": [],
+    "parts_note": "no part names: delete a folder of opt/ and run the setup again; then tools/roms.py FOLDER for the ROMs and tools/setup-tipi.sh for the network"
+  },
+  "program": {
+    "formats": ["rpk", "ea5"],
+    "give_as": { "variable": "PROGRAM", "value": "{file}",
+                 "note": "a cartridge (.rpk) or the first EA5 program file, e.g. GAME1 (no extension; GAME2, GAME3 beside it belong to it); the program starts by itself" }
+  },
+  "commands": {
+    "check": "make check",
+    "versions": "make -s versions",
+    "build": "make",
+    "run":   "make run PROGRAM={file}",
+    "shot":  "make shot PROGRAM={file} SHOT_MS={ms} KEYS={keys}",
+    "mcp":   null,
+    "stop":  null,
+    "disk":  "make disk PROGRAM={file} IMAGE={image}",
+    "new":   "make new DIR={dir} NAME={name}"
+  },
+  "template": { "core": "template/core", "machine": "template/platforms/ti99-4a", "creates": "platforms/ti99-4a",
+               "program": "make -s program",
+               "note": "make new writes DIR/core/ (only missing files: the program, shared by all kits) and DIR/platforms/ti99-4a/ (machine layer + Makefile: make, run, shot, program); in DIR/platforms/ti99-4a, make -s program prints the path of the first program file" },
+  "disk": { "format": "dsk", "extension": ".dsk", "boots": false,
+           "note": "the EA5 program files on a 90 KB disk image (plain sectors); Editor/Assembler option 5, DSK1.NAME1. With a TIPI the files themselves are enough: copy them to its disk, then CALL TIPI(\"TIPI.NAME1\") in TI BASIC" },
+  "shot": {
+    "outputs": ["build/shot.png", "build/shot.txt"],
+    "shot_ms": { "variable": "SHOT_MS", "becomes": "emulated milliseconds after the program's start, then KEYS", "keys_add": true },
+    "fps": 60,
+    "frames_mean": "only inside KEYS: a bare wait N is N frames",
+    "keys": ["wait N", "type TEXT", "key NAME", "joy DIR"],
+    "key_core": {"wait": "wait Nms", "bare_wait": "frames", "joy": "joystick 1; the cursor keys are FCTN + E X S D, ESC is FCTN + 9"},
+    "needs": [],
+    "after": null
+  },
+  "ports": {
+    "tipi_9901": { "default": 9901, "proto": "tcp", "what": "TIPI's service with TIPI=1, this PC only, fixed; one that runs already is used" }
+  }
+}

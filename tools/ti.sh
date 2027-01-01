@@ -33,13 +33,16 @@ if [ -n "${TIPI:-}" ] && [ "$TIPI" != 0 ]; then
     listens() { (exec 3<>/dev/tcp/127.0.0.1/9901) 2>/dev/null; }
     if [ "$TIPI" = localhost ] && ! listens; then
         "$KIT/tools/tipi.sh" > "$KIT/build/tipi.log" 2>&1 & service=$!
-        trap 'kill "$service" 2>/dev/null; wait "$service" 2>/dev/null || true' EXIT
+        trap 'kill "$service" 2>/dev/null || true; wait "$service" 2>/dev/null || true' EXIT
         for ((i = 0; i < 100; i++)); do listens && break; sleep 0.1; done
         listens || { echo "TIPI's service does not start: see build/tipi.log"; tail -3 "$KIT/build/tipi.log"; exit 1; }
     fi
 fi
 case $mode in
 run)
+    # The TIPI's ROM is newer than the one MAME knows: it would stop at a red warning until somebody presses a key.
+    # MAME leaves the warning out when its debugger is on; "none" is a debugger that never stops.
+    [ -z "${TIPI:-}" ] || [ "$TIPI" = 0 ] || opts+=(-debug -debugger none)
     "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -snapshot_directory "$H/snap" -window
     ;;
 shot)

@@ -65,7 +65,7 @@ versions:
 	@{ tools/versions.sh 'gcc=opt/tms9900/bin/tms9900-gcc -dumpfullversion' 'mame=opt/mame/ti99 -version'; \
 	  cat opt/*/VERSION 2>/dev/null; \
 	  for d in tipi xdt99; do [ ! -e opt/tipi/$$d/.git ] || echo "$$d: $$(git -C opt/tipi/$$d describe --tags --always)"; done; } \
-	  | awk -F: '!seen[$$1]++'
+	  | sed 's/\.tar\.[a-z0-9]*$$//' | awk -F: '!seen[$$1]++'
 
 # make disk: the program files on a disk image of their own, 90 KB, for a TIPI, a Gotek or another emulator.
 # It does not start by itself: option 5 of the Editor/Assembler cartridge, DSK1.GAME1

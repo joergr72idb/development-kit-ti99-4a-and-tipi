@@ -41,4 +41,5 @@ def main():
             sys.exit("tikeys: not understood: %r" % part.strip())
 
 
-main()
+if __name__ == "__main__":
+    main()

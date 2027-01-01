@@ -136,6 +136,31 @@ another computer.
   window MAME would wait for a key there; `make run` turns on MAME's debugger without a window (`-debugger none`), which
   leaves that out.
 
+## Debugging: the inspector and AI agents (MCP)
+
+`tools/ti_mcp.py` is an [MCP](https://modelcontextprotocol.io) server (stdio, Python standard library only). With it the
+Retro Workbench's inspector, or an AI agent such as Claude Code, drives the running TI and debugs a program in it.
+
+```sh
+make mcp PROGRAM=$PWD/build/samples/HELLO1                # MAME in a window
+make mcp PROGRAM=$PWD/build/samples/HELLO1 MCP_HIDDEN=1   # no window: nothing takes the focus
+```
+
+The kit's `.mcp.json` registers the server as `ti99-4a` for Claude Code started in this folder. MAME has to be running
+(`make mcp`) before the tools are used.
+
+| Tools | |
+|---|---|
+| `screen_text`, `screenshot`, `type_text`, `press_key`, `joystick`, `run_frames`, `reset`, `quit` | the TI as a user sees it |
+| `registers`, `set_register`, `read_memory`, `write_memory`, `disassemble` | addresses as `>A000`, `$A000`, `0xA000`, `40960` or a C name; `space` = `vdp` reads the VDP's own 16 KB. Looking at the chips' addresses changes nothing |
+| `breakpoint`, `wait_for_stop`, `pause`, `continue`, `step`, `history` | `condition` in the syntax of MAME's debugger, numbers are hex (`r1==5`, `w@2080>64`); `watch` stops at a read or write (`write:score`, `read:$2080-$2083`, `write:R1` = the VDP's register 1) and names the instruction; `step` with `mode` `over` or `out` |
+| `chips` | the VDP's registers and the sound chip, which a program cannot read back, and the console's own places in the RAM, with their meaning |
+| `freeze`, `restore` | the whole TI into a file and back, also in a MAME started later with the same program; not in it: a TIPI's connections |
+| `load_map`, `status` | C names from `NAME.lbl` or `NAME.map` |
+
+`tools/ticc.sh` writes `NAME.lbl` (the C names, static ones too) and `NAME.lines` (the C line of each address) beside the
+map. The program itself stays the same, byte for byte. At a stop the keys wait: `continue` first.
+
 ## Memory
 
 | Address | What |

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ti99-4a": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "tools/ti_mcp.py"
+      ]
+    }
+  }
+}

@@ -8,6 +8,8 @@
 #   make shot [PROGRAM=...] [SHOT_MS=5000] [KEYS='type ABC; key ENTER; wait 500ms; joy up']
 #                                            no window: the screen -> build/shot.png + build/shot.txt
 #   make run TIPI=1, make shot TIPI=1        with a TIPI: tools/setup-tipi.sh once before (network, disk TIPI.)
+#   make mcp [PROGRAM=...] [TIPI=1]          MAME for an AI agent or the Retro Workbench's inspector (tools/ti_mcp.py);
+#                                            MCP_HIDDEN=1: no window
 #   make versions                            what is built here, for bug reports
 #   make disk PROGRAM=/path/GAME1            the program files on a disk image (IMAGE=path, default GAME1.dsk)
 #   make new DIR=../my-game   a new C project from template/: my-game/core/ (the program, shared by the kits) +
@@ -23,7 +25,7 @@ $(error SHOT_MS=$(SHOT_MS): a number of milliseconds, e.g. SHOT_MS=5000)
 endif
 SAMPLE  := $(filter $(CURDIR)/build/samples/%,$(abspath $(PROGRAM)))
 
-.PHONY: all run shot check versions clean new disk
+.PHONY: all run mcp shot check versions clean new disk
 all: $(CURDIR)/build/samples/hello.rpk $(CURDIR)/build/samples/HELLO1
 
 $(CURDIR)/build/samples/%.rpk: samples/%.c crt/header.asm tools/ticc.sh
@@ -36,6 +38,10 @@ $(CURDIR)/build/samples/HELLO1: samples/hello.c tools/ticc.sh tools/ea5.py
 
 run: $(SAMPLE)
 	tools/ti.sh run '$(PROGRAM)'
+
+MCP_HIDDEN ?=
+mcp: $(SAMPLE)
+	@MCP_HIDDEN=$(MCP_HIDDEN) tools/ti.sh mcp '$(PROGRAM)'
 
 # KEYS goes through the environment, so that it may contain quotes
 shot: export KEYS := $(KEYS)
@@ -90,4 +96,4 @@ new:
 	    echo "(the project is not next to this kit: build there with make DEV=$(CURDIR))";; esac
 
 clean:
-	rm -rf build/samples build/shot.png build/shot.txt build/shot.log build/shot-script.txt build/ea5.rpk build/ea5.bin build/tipi.log
+	rm -rf build/samples build/shot.png build/shot.txt build/shot.log build/shot-script.txt build/ea5.rpk build/ea5.bin build/tipi.log build/mame-mcp.log build/mcp-shot.png build/mcp-freeze.mame

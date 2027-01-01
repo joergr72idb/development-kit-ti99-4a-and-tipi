@@ -1,5 +1,6 @@
 -- Runs inside the kit's MAME (tools/ti.sh). Starts the cartridge from the console's menu; in a shot it then
--- plays the lines of TI_SCRIPT, writes the screen as a picture and as text (TI_TEXT) and ends MAME.
+-- plays the lines of TI_SCRIPT, writes the screen as a picture and as text (TI_TEXT) and ends MAME. With TI_CONTROL
+-- (make mcp) it loads that file, the remote control.
 local m = manager.machine
 local keyfile, textfile = os.getenv("TI_SCRIPT"), os.getenv("TI_TEXT")
 
@@ -88,6 +89,11 @@ local function main()
 end
 
 local co = coroutine.create(main)
+local control = os.getenv("TI_CONTROL")
+if control then
+  assert(loadfile(control))({ field = field, screen = screen, started = function() return coroutine.status(co) == "dead" end,
+                               restart = function() co = coroutine.create(main) end })
+end
 emu.register_frame_done(function()
   if coroutine.status(co) == "dead" then return end
   local ok, err = coroutine.resume(co)

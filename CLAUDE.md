@@ -14,3 +14,14 @@ Toolchain only - real programs live in their own project folders and point to th
   need it kept out (vaddr, vread). KSCAN and the interrupt routine share registers: interrupts off around it.
 - inline assembly: a label needs a line of its own, start the text with `\n`.
 - No ROMs in git (`roms/` is ignored), nothing from books or other people's programs without a licence.
+
+## Remote control (make mcp)
+
+- `tools/ti_control.lua` runs inside MAME, `tools/ti_mcp.py` is the MCP server, `tools/ti_chips.py` the chips' meaning.
+- Start MAME with `MCP_HIDDEN=1` unless the user wants to see it: a window takes their keyboard focus.
+- `-debugger none` lets a stopped machine run on when the Lua callback returns: `hold()` keeps the stop.
+- `debug:bpset(addr)` with one argument crashes MAME 0.289: always give condition and action ("").
+- MAME's debugger clears the even byte when it writes the odd one: write words.
+- At a stop the next instruction is decoded already: `fetch()` after a new PC or a changed instruction there.
+- This assembler notes `.loc` too late and swaps the line table's version number: `ticc.sh` writes each `.loc` twice,
+  `tools/tilines.py` repairs the number. `tools/clines.py` is the same file in every kit: do not change it here.

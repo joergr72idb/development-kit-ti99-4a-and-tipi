@@ -2,6 +2,7 @@
 # ti.sh run [PROGRAM]                      the kit's MAME in a window: TI-99/4A + 32K, the program started
 # ti.sh shot [PROGRAM] [KEYS] [MS]         without a window: MS milliseconds (default 5000) after the program's
 #                                          start, then KEYS (tools/tikeys.py), then build/shot.png + build/shot.txt
+# ti.sh mcp [PROGRAM]                      as run, with the remote control for tools/ti_mcp.py; MCP_HIDDEN=1: no window
 # PROGRAM is a cartridge (.rpk) or the first of the EA5 program files (GAME1).
 # TIPI=1 (in the environment): with a TIPI, its service on this PC (tools/tipi.sh, started here when it does not
 # run). TIPI=host or host:port: a TIPI somewhere else, e.g. a real Raspberry Pi in emulation mode.
@@ -9,7 +10,7 @@
 # of ~/.mame is read or written.
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
-mode=${1:?run or shot}; prog=${2:-}; keys=${3:-}; ms=${4:-5000}
+mode=${1:?run, mcp or shot}; prog=${2:-}; keys=${3:-}; ms=${4:-5000}
 H=$KIT/build/mame; mkdir -p "$H/ini"
 [ -x "$KIT/opt/mame/ti99" ] || { echo "no MAME: run tools/setup-linux.sh"; exit 1; }
 [ -s "$KIT/roms/ti99_4a.zip" ] || { echo "no console ROMs: tools/roms.py FOLDER-WITH-YOUR-ROM-FILES"; exit 1; }
@@ -23,6 +24,8 @@ if [ -n "$prog" ]; then
     case $prog in *.rpk) ;; *) python3 -I "$KIT/tools/ea5.py" cart "$prog" "$KIT/build/ea5.rpk"; prog=$KIT/build/ea5.rpk ;; esac
     machine+=(-cart "$(realpath "$prog")"); export TI_START=1
 fi
+# without a window nobody reads the events SDL makes of Ctrl-C and kill: leave these signals alone
+if [ "$mode" = shot ] || [ -n "${MCP_HIDDEN:-}" ]; then export SDL_NO_SIGNAL_HANDLERS=1; fi
 cd "$H"
 service=
 if [ -n "${TIPI:-}" ] && [ "$TIPI" != 0 ]; then
@@ -45,6 +48,20 @@ run)
     [ -z "${TIPI:-}" ] || [ "$TIPI" = 0 ] || opts+=(-debug -debugger none)
     "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -snapshot_directory "$H/snap" -window
     ;;
+mcp)
+    # the socket lies in a folder only its owner can enter
+    mkdir -p -m 700 "$H/ctl"; chmod 700 "$H/ctl"
+    if python3 "$KIT/tools/ti_mcp.py" --running; then echo "make mcp runs already"; exit 1; fi
+    rm -f "$H"/ctl/*
+    export TI_CONTROL=$KIT/tools/ti_control.lua
+    opts+=(-debug -debugger none -snapshot_directory "$H")
+    echo "MAME starts for MCP (control socket build/mame/ctl/ti.sock); close it with its window or the quit tool"
+    if [ -n "${MCP_HIDDEN:-}" ]; then
+        "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -video none -sound none > "$KIT/build/mame-mcp.log" 2>&1
+    else
+        "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -window
+    fi
+    ;;
 shot)
     out=$KIT/build; rm -f "$out/shot.png" "$out/shot.txt"
     python3 -I "$KIT/tools/tikeys.py" "wait ${ms}ms; $keys" > "$out/shot-script.txt"
@@ -57,5 +74,5 @@ shot)
     echo "build/shot.png, build/shot.txt:"
     sed -e '/^$/d' "$out/shot.txt"
     ;;
-*)  echo "usage: ti.sh run|shot [PROGRAM] [KEYS] [MS]"; exit 1 ;;
+*)  echo "usage: ti.sh run|mcp|shot [PROGRAM] [KEYS] [MS]"; exit 1 ;;
 esac

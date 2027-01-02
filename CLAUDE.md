@@ -13,6 +13,9 @@ Toolchain only - real programs live in their own project folders and point to th
 - `template/platforms/ti99-4a/platform.c`: the video interrupt may come at any time; only the two bytes of a video address
   need it kept out (vaddr, vread). KSCAN and the interrupt routine share registers: interrupts off around it.
 - inline assembly: a label needs a line of its own, start the text with `\n`.
+- macOS: `tools/setup-macos.sh` runs in bash 3.2 (empty arrays with `set -u`, no `realpath -m`, no `timeout`: `gtimeout`). GCC and
+  binutils need `--with-system-zlib` there, MAME `OSD=sdl3`. Hidden starts use SDL's dummy driver. TIPI takes Homebrew's Python 3.14.
+  TIPI and the network (rp_net.h) checked there 2027-01-02.
 - No ROMs in git (`roms/` is ignored), nothing from books or other people's programs without a licence.
 
 ## Remote control (make mcp)

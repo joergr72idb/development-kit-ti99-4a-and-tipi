@@ -1,6 +1,6 @@
 # TI-99/4A kit: GCC 14 for the TMS9900, libti99ALL, the kit's own MAME (TI-99 machines only).
 #
-#   tools/setup-linux.sh                     builds the tools into opt/ (once, more than an hour)
+#   tools/setup-linux.sh                     builds the tools into opt/, once (macOS: tools/setup-macos.sh)
 #   tools/roms.py FOLDER                     your own console ROMs -> roms/
 #   make                                     the sample: build/samples/hello.rpk (cartridge) + HELLO1 (EA5)
 #   make check                               is the kit ready? ok / MISSING + the fix
@@ -23,6 +23,7 @@ SHOT_MS ?= 5000
 ifneq ($(shell printf '%s' '$(SHOT_MS)' | grep -x '[0-9][0-9]*'),$(SHOT_MS))
 $(error SHOT_MS=$(SHOT_MS): a number of milliseconds, e.g. SHOT_MS=5000)
 endif
+SETUP   := tools/setup-$(if $(filter Darwin,$(shell uname -s)),macos,linux).sh
 SAMPLE  := $(filter $(CURDIR)/build/samples/%,$(abspath $(PROGRAM)))
 
 .PHONY: all run mcp shot check versions clean new disk
@@ -51,7 +52,7 @@ shot: $(SAMPLE)
 
 check:
 	@ok=1; \
-	need() { if [ -e "$$1" ]; then printf 'ok        %s\n' "$$2"; else printf 'MISSING   %s - tools/setup-linux.sh\n' "$$2"; ok=0; fi; }; \
+	need() { if [ -e "$$1" ]; then printf 'ok        %s\n' "$$2"; else printf 'MISSING   %s - $(SETUP)\n' "$$2"; ok=0; fi; }; \
 	need opt/tms9900/bin/tms9900-gcc 'GCC for the TMS9900'; \
 	need opt/tms9900/bin/elf2cart 'elf2cart'; \
 	need opt/libti99/lib/libti99.a 'libti99ALL'; \
@@ -59,11 +60,14 @@ check:
 	python3 -I tools/roms.py || ok=0; \
 	if [ -s roms/ti99_tipi.zip ] && [ -x opt/tipi/tipi/services/ENV/bin/python ]; then echo 'ok        TIPI'; \
 	else echo 'optional  TIPI - tools/setup-tipi.sh'; fi; \
+	if [ -e opt/fujinet-network-ti99-4a/src/fujinet-network.c ]; then echo 'ok        network library (rp_net.h)'; \
+	else echo 'optional  network library (rp_net.h) - $(SETUP)'; fi; \
 	if [ $$ok = 1 ]; then echo "the kit is ready"; else echo "the kit is NOT ready: see MISSING above"; exit 1; fi
 
 versions:
 	@{ tools/versions.sh 'gcc=opt/tms9900/bin/tms9900-gcc -dumpfullversion' 'mame=opt/mame/ti99 -version'; \
 	  cat opt/*/VERSION 2>/dev/null; \
+	  d=opt/fujinet-network-ti99-4a; [ ! -e $$d/.git ] || echo "fujinet-network-ti99-4a: $$(git -C $$d describe --tags --always)"; \
 	  for d in tipi xdt99; do [ ! -e opt/tipi/$$d/.git ] || echo "$$d: $$(git -C opt/tipi/$$d describe --tags --always)"; done; } \
 	  | sed 's/\.tar\.[a-z0-9]*$$//' | awk -F: '!seen[$$1]++'
 

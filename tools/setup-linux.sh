@@ -17,6 +17,7 @@ BINUTILS_SHA=f66390a661faa117d00fab2e79cf2dc9d097b42cc296bf3f8677d1e7b452dc3a
 GCC=gcc-14.2.0.tar.gz
 GCC_SHA=7d376d445f93126dc545e2c0086d0f647c3094aae081cdb78f42ce2bc25e7293
 LIBTI99_REV=866e3c0180e008cebe457eaa3ff268ea78ab74c5
+NETLIB_REV=98a7d28              # fujinet-network-ti99-4a
 
 if [ "$(id -u)" = 0 ] && [ "${RETRO_ALLOW_ROOT:-}" != 1 ]; then
     echo "Please run this as your normal user, not as root or with sudo: files made as root block" >&2
@@ -92,5 +93,14 @@ if [ ! -x "$OPT/mame/ti99" ]; then
     mkdir -p "$OPT/mame"
     cp "$SRC/mame-$MAME/ti99" "$OPT/mame/ti99.new" && strip "$OPT/mame/ti99.new" && mv "$OPT/mame/ti99.new" "$OPT/mame/ti99"
 fi
+
+# ---- the network library for programs with rp_net.h (GPL-3) ---
+NETLIB=fujinet-network-ti99-4a
+case "$(git -C "$OPT/$NETLIB" rev-parse HEAD 2>/dev/null)" in
+"$NETLIB_REV"*) ;;
+*)  echo "fetch $NETLIB (GPL-3: a program with the network is GPL-3 too when you pass it on)"
+    [ -d "$OPT/$NETLIB/.git" ] || git clone -q "https://github.com/joergr72idb/$NETLIB.git" "$OPT/$NETLIB"
+    git -C "$OPT/$NETLIB" fetch -q && git -C "$OPT/$NETLIB" checkout -q "$NETLIB_REV" ;;
+esac
 
 make -C "$KIT" --no-print-directory check || true

@@ -12,7 +12,7 @@ set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:?run, mcp or shot}; prog=${2:-}; keys=${3:-}; ms=${4:-5000}
 H=$KIT/build/mame; mkdir -p "$H/ini"
-[ -x "$KIT/opt/mame/ti99" ] || { echo "no MAME: run tools/setup-linux.sh"; exit 1; }
+[ -x "$KIT/opt/mame/ti99" ] || { echo "no MAME: run tools/setup-$([ "$(uname)" = Darwin ] && echo macos || echo linux).sh"; exit 1; }
 [ -s "$KIT/roms/ti99_4a.zip" ] || { echo "no console ROMs: tools/roms.py FOLDER-WITH-YOUR-ROM-FILES"; exit 1; }
 opts=(-inipath "$H/ini" -homepath "$H" -rompath "$KIT/roms" -cfg_directory "$H/cfg" -nvram_directory "$H/nvram"
       -state_directory "$H/sta" -diff_directory "$H/diff" -comment_directory "$H/comments" -input_directory "$H/inp"
@@ -25,7 +25,11 @@ if [ -n "$prog" ]; then
     machine+=(-cart "$(realpath "$prog")"); export TI_START=1
 fi
 # without a window nobody reads the events SDL makes of Ctrl-C and kill: leave these signals alone
-if [ "$mode" = shot ] || [ -n "${MCP_HIDDEN:-}" ]; then export SDL_NO_SIGNAL_HANDLERS=1; fi
+if [ "$mode" = shot ] || [ -n "${MCP_HIDDEN:-}" ]; then
+    export SDL_NO_SIGNAL_HANDLERS=1
+    # macOS: no icon in the Dock either (the variable's name in SDL3, and in SDL2)
+    if [ "$(uname)" = Darwin ]; then export SDL_VIDEO_DRIVER=dummy SDL_VIDEODRIVER=dummy; fi
+fi
 cd "$H"
 service=
 if [ -n "${TIPI:-}" ] && [ "$TIPI" != 0 ]; then
@@ -65,9 +69,11 @@ mcp)
 shot)
     out=$KIT/build; rm -f "$out/shot.png" "$out/shot.txt"
     python3 -I "$KIT/tools/tikeys.py" "wait ${ms}ms; $keys" > "$out/shot-script.txt"
+    # macOS has no timeout of its own: Homebrew's coreutils call it gtimeout
+    stop=$(command -v timeout || command -v gtimeout) || { echo "no timeout: brew install coreutils"; exit 1; }
     # -seconds_to_run: an end in any case, should the script stop
     limit=$(( ms / 1000 + 60 + ${#keys} ))
-    TI_SCRIPT=$out/shot-script.txt TI_TEXT=$out/shot.txt timeout -k 5 $(( limit + 60 )) \
+    TI_SCRIPT=$out/shot-script.txt TI_TEXT=$out/shot.txt "$stop" -k 5 $(( limit + 60 )) \
         "$KIT/opt/mame/ti99" "${machine[@]}" "${opts[@]}" -snapshot_directory "$out" -snapname shot \
         -video none -sound none -nothrottle -seconds_to_run $limit > "$out/shot.log" 2>&1 || true
     [ -s "$out/shot.png" ] && [ -s "$out/shot.txt" ] || { echo "no screenshot: see build/shot.log"; tail -5 "$out/shot.log"; exit 1; }

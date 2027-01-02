@@ -8,7 +8,7 @@
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd); B=$KIT/opt/tms9900/bin; L=$KIT/opt/libti99
 [ $# -ge 3 ] || { sed -n 2,7p "$0"; exit 2; }
-out=$(realpath -m "$1"); base=${out%.rpk}; shift
+mkdir -p "$(dirname "$1")"; out=$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1"); base=${out%.rpk}; shift
 name=$(printf %s "$1" | tr a-z A-Z | tr -cd 'A-Z0-9 .-' | cut -c1-20); shift
 [ -n "$name" ] || { echo "ticc: the menu needs a name"; exit 2; }
 case $out in *.rpk) at=6000 ;; *) at=A000 ;; esac
@@ -27,7 +27,7 @@ fi
 compile() {
     local err=$work/gcc.log ok=0
     local gcc=("$B/tms9900-gcc" -g -gno-variable-location-views -Os -std=c99 -Wall -DTI99 -fno-builtin -fno-function-cse
-               -I"$KIT/include" -I"$L/include" "${flags[@]}" -S "$1" -o "$2.s")
+               -I"$KIT/include" -I"$L/include" ${flags[@]+"${flags[@]}"} -S "$1" -o "$2.s")
     "${gcc[@]}" > "$err" 2>&1 || ok=1
     if [ $ok = 1 ] && grep -q gen_divmodqi4 "$err"; then
         ok=0; "${gcc[@]}" -fno-tree-vrp -fno-tree-dominator-opts > "$err" 2>&1 || ok=1
@@ -46,9 +46,9 @@ for s in "${src[@]}"; do
     compile "$s" "$o"
     objs+=("$o")
 done
-"$B/tms9900-ld" --section-start .text=$at --section-start .data=2080 "${head[@]}" "$L/lib/crt0_ea5.o" "${objs[@]}" \
+"$B/tms9900-ld" --section-start .text=$at --section-start .data=2080 ${head[@]+"${head[@]}"} "$L/lib/crt0_ea5.o" "${objs[@]}" \
     -L"$L/lib" -lti99 "$("$B/tms9900-gcc" -print-libgcc-file-name)" -Map="$base.map" -o "$base.elf" 2> "$work/ld.log" || {
-    cat "$work/ld.log"; ! grep -q 'wraps around\|truncated to fit' "$work/ld.log" || echo "ticc: the program is too big"; exit 1; }
+    cat "$work/ld.log"; ! grep -qE 'wraps around|truncated to fit' "$work/ld.log" || echo "ticc: the program is too big"; exit 1; }
 cat "$work/ld.log"
 # for the inspector (tools/ti_mcp.py, Retro Workbench): the addresses of the C names, static ones too, and of the C lines
 "$B/tms9900-nm" "$base.elf" | awk '$2 ~ /^[TtDdBb]$/ && $3 ~ /^[A-Za-z_][A-Za-z0-9_]*$/ && $3 !~ /^L(VL|BB|BE|BI|FB|FE|C|M|ASF|text|etext)?[0-9]+$/ { print "al " $1 " ._" $3 }' > "$base.lbl"

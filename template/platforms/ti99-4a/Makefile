@@ -32,9 +32,9 @@ CFLAGS  := -I. -I../../core
 # the network, when a C file in core/ includes rp_net.h: one connection (FN_UNITS=1 saves 800 bytes)
 include ../../core/rp_net.mk
 ifneq ($(NETWORK),)
-FNTI    ?= $(firstword $(wildcard $(TOP)/devkits/fujinet-network-ti99-4a $(abspath $(TOP)/../fujinet-network-ti99-4a $(DEV)/../fujinet-network-ti99-4a)))
+FNTI    ?= $(firstword $(wildcard $(TOP)/devkits/fujinet-network-ti99-4a $(abspath $(TOP)/../fujinet-network-ti99-4a $(DEV)/../fujinet-network-ti99-4a) $(DEV)/opt/fujinet-network-ti99-4a))
 ifeq ($(FNTI),)
-$(error rp_net.h needs fujinet-network-ti99-4a in $(TOP)/devkits/ or next to $(TOP) or the kit: git clone https://github.com/joergr72idb/fujinet-network-ti99-4a)
+$(error rp_net.h needs fujinet-network-ti99-4a: run tools/setup-linux.sh (macOS: tools/setup-macos.sh) in $(DEV))
 endif
 CFLAGS  += -DRP_NET -DFN_UNITS=1 -I$(FNTI)/include
 NET     := $(FNTI)/src/fujinet-network.c

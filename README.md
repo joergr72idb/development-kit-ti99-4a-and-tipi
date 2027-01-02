@@ -6,7 +6,7 @@
 > fine - thanks for stopping by!
 
 C programs for the **Texas Instruments TI-99/4A** with the 32K memory expansion, and an emulated TI to run
-them on, on Linux.
+them on, on Linux and macOS.
 
 ![The sample program in the kit's MAME](docs/screenshot.png)
 
@@ -14,7 +14,7 @@ them on, on Linux.
 
 - It has only been tried in the emulator, never on a real TI-99/4A.
 - A program is a cartridge of 8 KB or an EA5 program of 24 KB; its variables go into the 32K card, up to 7 KB.
-- Linux only.
+- On macOS it has been tried on one Mac with an Apple chip (macOS 27).
 
 | Part | What it is |
 |---|---|
@@ -34,6 +34,20 @@ make check
 The setup builds everything from source at fixed versions into `opt/`. On a PC with 4 cores GCC takes about 30 minutes
 and MAME about 40; everything together needs about 7.5 GB, of which `src/` (6 GB) can be deleted afterwards. Missing system packages are
 listed with the `sudo apt install` line to run yourself.
+
+## Setup (macOS)
+
+```sh
+tools/setup-macos.sh
+tools/roms.py /folder/with/your/rom/files
+make check
+```
+
+The same versions, built with Apple's command line tools and [Homebrew](https://brew.sh), which also installs the few packages the
+setup needs. On a Mac with an Apple chip and 10 cores it took 7 minutes and 4.6 GB. The sample program comes out byte for byte the same as
+on Linux. If the setup was stopped halfway, the next start builds the unfinished part again from the beginning.
+
+## About both setups
 
 **One repair:** libti99ALL's `memcpy` and `memset` leave out the last byte when the address is even and the length
 odd ([details and test](docs/libti99all-memcpy/README.md)). The setup puts the kit's own versions into the library (`crt/str_memcpy.c`, `crt/str_memset.c`). The kit also adds
@@ -118,15 +132,15 @@ On the TI the layer uses the 32 columns of TI BASIC's screen:
 - `rp_clock` counts 60 a second on a PAL console, too. Notes below the sound chip's lowest (110 Hz) come from its noise
   generator: right in pitch, thinner in sound.
 - The joystick needs ALPHA LOCK up on a real TI. ESC is FCTN + 9, delete FCTN + 1, and FCTN + = leaves the program.
-- The network (`rp_net.h`) needs [fujinet-network-ti99-4a](https://github.com/joergr72idb/fujinet-network-ti99-4a) next to
-  the project or the kit, and `tools/setup-tipi.sh` once. `make run` and `make shot` then use the TIPI. **On a real TIPI copy
+- The network (`rp_net.h`) needs [fujinet-network-ti99-4a](https://github.com/joergr72idb/fujinet-network-ti99-4a),
+  which the setup fetches into `opt/`, and `tools/setup-tipi.sh` once. `make run` and `make shot` then use the TIPI. **On a real TIPI copy
   the library's `plugin/26.py` to its disk as `PLUGINS/26.py`**: without it the TI doesn't notice that a web server has
   finished, and `rp_net_get` reports no answer.
 
 ## TIPI: network and disk
 
 ```sh
-tools/setup-tipi.sh                       # once, under a minute: TIPI's service and the ROM of its card
+tools/setup-tipi.sh                       # once, a few minutes: TIPI's service and the ROM of its card
 make run TIPI=1                           # the TI has a TIPI
 make shot TIPI=1 PROGRAM=/path/to/GAME1
 ```
@@ -181,4 +195,5 @@ The 16 KB of screen memory belong to the video chip and are reached through its 
 ## Licence
 
 The kit's own files: MIT, see [LICENSE](LICENSE). The tools it builds have their own licences: GCC and binutils GPL-3,
-MAME GPL-2 or later as a whole, TIPI's service and xdt99 GPL-3.
+MAME GPL-2 or later as a whole, TIPI's service and xdt99 GPL-3. The network library is GPL-3 too, so a program with
+`rp_net.h` has to be GPL-3 when you pass it on.
